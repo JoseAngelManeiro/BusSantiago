@@ -11,7 +11,6 @@ val favoritesModule = module {
       executor = get(),
       getBusStopFavorites = get(),
       removeBusStopFavoriteUseCase = get(),
-      addBusStopFavoriteUseCase = get(),
       analyticsTracker = get()
     )
   }

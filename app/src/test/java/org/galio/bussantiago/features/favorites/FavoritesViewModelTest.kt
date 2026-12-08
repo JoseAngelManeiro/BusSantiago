@@ -2,9 +2,13 @@ package org.galio.bussantiago.features.favorites
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.galio.bussantiago.common.Resource
 import org.galio.bussantiago.common.model.BusStopModel
-import org.galio.bussantiago.core.AddBusStopFavorite
 import org.galio.bussantiago.core.GetBusStopFavorites
 import org.galio.bussantiago.core.RemoveBusStopFavorite
 import org.galio.bussantiago.core.model.BusStopFavorite
@@ -17,14 +21,20 @@ import org.galio.bussantiago.util.TestUseCaseExecutor
 import org.galio.bussantiago.util.mock
 import org.galio.bussantiago.util.thenFailure
 import org.galio.bussantiago.util.thenSuccess
+import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.whenever
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FavoritesViewModelTest {
+
+  private val testDispatcher = StandardTestDispatcher()
 
   @get:Rule
   var rule: TestRule = InstantTaskExecutorRule()
@@ -32,20 +42,24 @@ class FavoritesViewModelTest {
   private val executor = TestUseCaseExecutor()
   private val getBusStopFavorites = mock<GetBusStopFavorites>()
   private val removeBusStopFavorite = mock<RemoveBusStopFavorite>()
-  private val addBusStopFavorite = mock<AddBusStopFavorite>()
   private val analyticsTracker = mock<AnalyticsTracker>()
-  private val favoritesObserver = mock<Observer<Resource<List<BusStopFavorite>>>>()
+  private val favoritesObserver = mock<Observer<Resource<List<FavoriteRow>>>>()
   private val navEventObserver = mock<Observer<NavScreen>>()
 
   private lateinit var viewModel: FavoritesViewModel
 
+  @After
+  fun tearDown() {
+    Dispatchers.resetMain()
+  }
+
   @Before
   fun setUp() {
+    Dispatchers.setMain(testDispatcher)
     viewModel = FavoritesViewModel(
       executor,
       getBusStopFavorites,
       removeBusStopFavorite,
-      addBusStopFavorite,
       analyticsTracker
     )
     viewModel.favoriteModels.observeForever(favoritesObserver)
@@ -63,12 +77,14 @@ class FavoritesViewModelTest {
 
   @Test
   fun `when use case is invoked successfully should load data as expected`() {
-    val favorites = listOf(mock<BusStopFavorite>())
-    whenever(getBusStopFavorites()).thenSuccess(favorites)
+    val favorite = BusStopFavorite("53", "As Pereiras")
+    whenever(getBusStopFavorites()).thenSuccess(listOf(favorite))
 
     viewModel.init()
 
-    verify(favoritesObserver).onChanged(Resource.success(favorites))
+    verify(favoritesObserver).onChanged(
+      Resource.success(listOf(FavoriteRow.Content(favorite)))
+    )
   }
 
   @Test
@@ -136,29 +152,63 @@ class FavoritesViewModelTest {
   }
 
   @Test
-  fun `when addBusStopFavorite is called should track toggle favorite event`() {
-    val busStopFavorite = BusStopFavorite("53", "As Pereiras")
-    whenever(addBusStopFavorite(busStopFavorite)).thenSuccess(Unit)
+  fun `when a favorite is swiped should show it as undo row`() {
+    val favorite = BusStopFavorite("53", "As Pereiras")
+    whenever(getBusStopFavorites()).thenSuccess(listOf(favorite))
+    viewModel.init()
 
-    viewModel.addBusStopFavorite(busStopFavorite)
+    viewModel.onBusStopFavoriteSwipe(favorite)
 
-    verify(analyticsTracker).trackEvent(
-      AnalyticsEvents.TOGGLE_FAVORITE,
-      mapOf(
-        AnalyticsParams.STOP_CODE to "53",
-        AnalyticsParams.STOP_NAME to "As Pereiras",
-        AnalyticsParams.IS_FAVORITE to true
-      )
+    assertEquals(
+      listOf<FavoriteRow>(FavoriteRow.Undo(favorite)),
+      viewModel.favoriteModels.value?.data
     )
   }
 
   @Test
-  fun `when addBusStopFavorite is called should invoke addBusStopFavorite use case`() {
-    val busStopFavorite = BusStopFavorite("53", "As Pereiras")
-    whenever(addBusStopFavorite(busStopFavorite)).thenSuccess(Unit)
+  fun `when a swiped favorite is not restored should remove it after timeout`() {
+    val favorite = BusStopFavorite("53", "As Pereiras")
+    whenever(getBusStopFavorites()).thenSuccess(listOf(favorite))
+    whenever(removeBusStopFavorite(favorite)).thenSuccess(Unit)
+    viewModel.init()
 
-    viewModel.addBusStopFavorite(busStopFavorite)
+    viewModel.onBusStopFavoriteSwipe(favorite)
+    testDispatcher.scheduler.advanceTimeBy(3001)
+    testDispatcher.scheduler.runCurrent()
 
-    verify(addBusStopFavorite).invoke(busStopFavorite)
+    verify(removeBusStopFavorite).invoke(favorite)
+    assertEquals(emptyList<FavoriteRow>(), viewModel.favoriteModels.value?.data)
+  }
+
+  @Test
+  fun `when a swiped favorite is restored should not remove it`() {
+    val favorite = BusStopFavorite("53", "As Pereiras")
+    whenever(getBusStopFavorites()).thenSuccess(listOf(favorite))
+    viewModel.init()
+    viewModel.onBusStopFavoriteSwipe(favorite)
+
+    viewModel.restoreFavorite(favorite)
+    testDispatcher.scheduler.advanceTimeBy(5000)
+    testDispatcher.scheduler.runCurrent()
+
+    verify(removeBusStopFavorite, never()).invoke(favorite)
+    assertEquals(
+      listOf<FavoriteRow>(FavoriteRow.Content(favorite)),
+      viewModel.favoriteModels.value?.data
+    )
+  }
+
+  @Test
+  fun `when restoreFavorite is called should keep favorites as content`() {
+    val favorite = BusStopFavorite("53", "As Pereiras")
+    whenever(getBusStopFavorites()).thenSuccess(listOf(favorite))
+    viewModel.init()
+
+    viewModel.restoreFavorite(favorite)
+
+    assertEquals(
+      listOf<FavoriteRow>(FavoriteRow.Content(favorite)),
+      viewModel.favoriteModels.value?.data
+    )
   }
 }
