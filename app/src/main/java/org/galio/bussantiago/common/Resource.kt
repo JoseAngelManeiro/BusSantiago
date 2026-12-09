@@ -6,9 +6,9 @@ import org.galio.bussantiago.common.Status.LOADING
 import org.galio.bussantiago.common.Status.SUCCESS
 
 data class Resource<out T>(
-  private val status: Status,
-  private val data: T?,
-  private val exception: Exception?
+  val status: Status,
+  val data: T?,
+  val exception: Exception?
 ) {
   companion object {
     fun <T> success(data: T): Resource<T> {

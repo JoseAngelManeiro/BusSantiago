@@ -10,6 +10,7 @@ val favoritesModule = module {
     FavoritesViewModel(
       executor = get(),
       getBusStopFavorites = get(),
+      removeBusStopFavoriteUseCase = get(),
       analyticsTracker = get()
     )
   }

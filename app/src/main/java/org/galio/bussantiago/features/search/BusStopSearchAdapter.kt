@@ -20,7 +20,7 @@ class BusStopSearchAdapter(
 
   override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
     val view = convertView ?: LayoutInflater.from(context)
-      .inflate(R.layout.busstop_item, parent, false)
+      .inflate(R.layout.busstop_favorite_item, parent, false)
 
     getItem(position)?.let { busStop ->
       view.findViewById<TextView>(R.id.codeTextView).apply {
