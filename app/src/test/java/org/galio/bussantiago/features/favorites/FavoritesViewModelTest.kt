@@ -2,6 +2,9 @@ package org.galio.bussantiago.features.favorites
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -28,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
 import org.mockito.Mockito.never
+import org.mockito.Mockito.timeout
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.whenever
 
@@ -124,12 +128,20 @@ class FavoritesViewModelTest {
     )
   }
 
-  @Test
-  fun `when removeBusStopFavorite is called should track toggle favorite event`() {
-    val busStopFavorite = BusStopFavorite("53", "As Pereiras")
-    whenever(removeBusStopFavorite(busStopFavorite)).thenSuccess(Unit)
+  private fun swipeAndWaitTimeout(favorite: BusStopFavorite) {
+    viewModel.onBusStopFavoriteSwipe(favorite)
+    testDispatcher.scheduler.advanceTimeBy(3001)
+    testDispatcher.scheduler.runCurrent()
+  }
 
-    viewModel.removeBusStopFavorite(busStopFavorite)
+  @Test
+  fun `when a swiped favorite times out should track toggle favorite event`() {
+    val favorite = BusStopFavorite("53", "As Pereiras")
+    whenever(getBusStopFavorites()).thenSuccess(listOf(favorite))
+    whenever(removeBusStopFavorite(favorite)).thenSuccess(Unit)
+    viewModel.init()
+
+    swipeAndWaitTimeout(favorite)
 
     verify(analyticsTracker).trackEvent(
       AnalyticsEvents.TOGGLE_FAVORITE,
@@ -142,13 +154,46 @@ class FavoritesViewModelTest {
   }
 
   @Test
-  fun `when removeBusStopFavorite is called should invoke removeBusStopFavorite use case`() {
-    val busStopFavorite = BusStopFavorite("53", "As Pereiras")
-    whenever(removeBusStopFavorite(busStopFavorite)).thenSuccess(Unit)
+  fun `when removal fails should show the favorite as content again`() {
+    val favorite = BusStopFavorite("53", "As Pereiras")
+    whenever(getBusStopFavorites()).thenSuccess(listOf(favorite))
+    whenever(removeBusStopFavorite(favorite)).thenFailure(Exception("Fake exception"))
+    viewModel.init()
 
-    viewModel.removeBusStopFavorite(busStopFavorite)
+    swipeAndWaitTimeout(favorite)
 
-    verify(removeBusStopFavorite).invoke(busStopFavorite)
+    assertEquals(
+      listOf<FavoriteRow>(FavoriteRow.Content(favorite)),
+      viewModel.favoriteModels.value?.data
+    )
+  }
+
+  @Test
+  fun `when view model is cleared should remove pending swiped favorites`() {
+    val favorite = BusStopFavorite("53", "As Pereiras")
+    whenever(getBusStopFavorites()).thenSuccess(listOf(favorite))
+    whenever(removeBusStopFavorite(favorite)).thenSuccess(Unit)
+    val store = ViewModelStore()
+    val clearableViewModel = ViewModelProvider(
+      store,
+      object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+          return FavoritesViewModel(
+            executor,
+            getBusStopFavorites,
+            removeBusStopFavorite,
+            analyticsTracker
+          ) as T
+        }
+      }
+    )[FavoritesViewModel::class.java]
+    clearableViewModel.init()
+    clearableViewModel.onBusStopFavoriteSwipe(favorite)
+
+    store.clear()
+
+    verify(removeBusStopFavorite, timeout(2000)).invoke(favorite)
   }
 
   @Test

@@ -3,6 +3,9 @@ package org.galio.bussantiago.features.favorites
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -71,26 +74,23 @@ class FavoritesViewModel(
   }
 
   fun onBusStopFavoriteSwipe(busStopFavorite: BusStopFavorite) {
-    val currentFavorites = _favoriteModels.value?.data.orEmpty()
-    _favoriteModels.value = Resource.success(
-      currentFavorites.map {
-        if (it is FavoriteRow.Content && it.favorite == busStopFavorite) {
-          FavoriteRow.Undo(it.favorite)
-        } else {
-          it
-        }
+    updateRows {
+      if (it is FavoriteRow.Content && it.favorite == busStopFavorite) {
+        FavoriteRow.Undo(it.favorite)
+      } else {
+        it
       }
-    )
+    }
 
     // Start the deletion process. The favorite stop will be permanently deleted after 3 seconds.
     pendingDeletions[busStopFavorite] = viewModelScope.launch {
       delay(UNDO_TIMEOUT_MS)
-      removeBusStopFavorite(busStopFavorite)
       pendingDeletions.remove(busStopFavorite)
+      removeBusStopFavorite(busStopFavorite)
     }
   }
 
-  fun removeBusStopFavorite(busStopFavorite: BusStopFavorite) {
+  private fun trackRemoval(busStopFavorite: BusStopFavorite) {
     analyticsTracker.trackEvent(
       AnalyticsEvents.TOGGLE_FAVORITE,
       mapOf(
@@ -99,9 +99,23 @@ class FavoritesViewModel(
         AnalyticsParams.IS_FAVORITE to false
       )
     )
+  }
+
+  private fun removeBusStopFavorite(busStopFavorite: BusStopFavorite) {
+    trackRemoval(busStopFavorite)
 
     executor(
       useCase = { removeBusStopFavoriteUseCase(busStopFavorite) },
+      onError = {
+        // The removal failed: show the favorite again instead of leaving a stuck undo row.
+        updateRows { row ->
+          if (row is FavoriteRow.Undo && row.favorite == busStopFavorite) {
+            FavoriteRow.Content(row.favorite)
+          } else {
+            row
+          }
+        }
+      },
       onSuccess = {
         val currentFavorites = _favoriteModels.value?.data.orEmpty()
         _favoriteModels.value = Resource.success(
@@ -117,20 +131,38 @@ class FavoritesViewModel(
     // Cancel the pending deletion of the favorite stop initiated by a swipe.
     pendingDeletions.remove(busStopFavorite)?.cancel()
 
-    val currentFavorites = _favoriteModels.value?.data.orEmpty()
-    _favoriteModels.value = Resource.success(
-      currentFavorites.map {
-        if (it is FavoriteRow.Undo && it.favorite == busStopFavorite) {
-          FavoriteRow.Content(it.favorite)
-        } else {
-          it
-        }
+    updateRows {
+      if (it is FavoriteRow.Undo && it.favorite == busStopFavorite) {
+        FavoriteRow.Content(it.favorite)
+      } else {
+        it
       }
-    )
+    }
+  }
+
+  /**
+   * The viewModelScope is cancelled when the ViewModel is cleared, so deletions still waiting
+   * for the undo timeout would be lost. Apply them right away in an independent scope.
+   */
+  @OptIn(DelicateCoroutinesApi::class)
+  override fun onCleared() {
+    val pending = pendingDeletions.keys.toList()
+    pendingDeletions.values.forEach { it.cancel() }
+    pendingDeletions.clear()
+    pending.forEach { busStopFavorite ->
+      trackRemoval(busStopFavorite)
+      GlobalScope.launch(Dispatchers.IO) { removeBusStopFavoriteUseCase(busStopFavorite) }
+    }
+    super.onCleared()
+  }
+
+  private fun updateRows(transform: (FavoriteRow) -> FavoriteRow) {
+    val currentFavorites = _favoriteModels.value?.data.orEmpty()
+    _favoriteModels.value = Resource.success(currentFavorites.map(transform))
   }
 
   private companion object {
 
-    private const val UNDO_TIMEOUT_MS = 3000L
+    const val UNDO_TIMEOUT_MS = 3000L
   }
 }
