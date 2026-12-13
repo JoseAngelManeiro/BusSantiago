@@ -117,7 +117,7 @@ class FavoritesViewModel(
         }
       },
       onSuccess = {
-        val currentFavorites = _favoriteModels.value?.data.orEmpty()
+        val currentFavorites = _favoriteModels.value?.getOrNull().orEmpty()
         _favoriteModels.value = Resource.success(
           currentFavorites.filterNot {
             it is FavoriteRow.Undo && it.favorite == busStopFavorite
@@ -157,7 +157,7 @@ class FavoritesViewModel(
   }
 
   private fun updateRows(transform: (FavoriteRow) -> FavoriteRow) {
-    val currentFavorites = _favoriteModels.value?.data.orEmpty()
+    val currentFavorites = _favoriteModels.value?.getOrNull().orEmpty()
     _favoriteModels.value = Resource.success(currentFavorites.map(transform))
   }
 

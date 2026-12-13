@@ -164,7 +164,7 @@ class FavoritesViewModelTest {
 
     assertEquals(
       listOf<FavoriteRow>(FavoriteRow.Content(favorite)),
-      viewModel.favoriteModels.value?.data
+      viewModel.favoriteModels.value?.getOrNull()
     )
   }
 
@@ -206,7 +206,7 @@ class FavoritesViewModelTest {
 
     assertEquals(
       listOf<FavoriteRow>(FavoriteRow.Undo(favorite)),
-      viewModel.favoriteModels.value?.data
+      viewModel.favoriteModels.value?.getOrNull()
     )
   }
 
@@ -222,7 +222,7 @@ class FavoritesViewModelTest {
     testDispatcher.scheduler.runCurrent()
 
     verify(removeBusStopFavorite).invoke(favorite)
-    assertEquals(emptyList<FavoriteRow>(), viewModel.favoriteModels.value?.data)
+    assertEquals(emptyList<FavoriteRow>(), viewModel.favoriteModels.value?.getOrNull())
   }
 
   @Test
@@ -239,7 +239,7 @@ class FavoritesViewModelTest {
     verify(removeBusStopFavorite, never()).invoke(favorite)
     assertEquals(
       listOf<FavoriteRow>(FavoriteRow.Content(favorite)),
-      viewModel.favoriteModels.value?.data
+      viewModel.favoriteModels.value?.getOrNull()
     )
   }
 
@@ -253,7 +253,7 @@ class FavoritesViewModelTest {
 
     assertEquals(
       listOf<FavoriteRow>(FavoriteRow.Content(favorite)),
-      viewModel.favoriteModels.value?.data
+      viewModel.favoriteModels.value?.getOrNull()
     )
   }
 }

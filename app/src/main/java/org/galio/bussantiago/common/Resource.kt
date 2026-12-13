@@ -6,9 +6,9 @@ import org.galio.bussantiago.common.Status.LOADING
 import org.galio.bussantiago.common.Status.SUCCESS
 
 data class Resource<out T>(
-  val status: Status,
-  val data: T?,
-  val exception: Exception?
+  private val status: Status,
+  private val data: T?,
+  private val exception: Exception?
 ) {
   companion object {
     fun <T> success(data: T): Resource<T> {
@@ -23,6 +23,9 @@ data class Resource<out T>(
       return Resource(LOADING, null, null)
     }
   }
+
+  /** Returns the data when the resource is successful, null otherwise. */
+  fun getOrNull(): T? = data
 
   fun fold(
     onLoading: () -> Unit = {},
