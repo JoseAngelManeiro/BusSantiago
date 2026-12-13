@@ -24,6 +24,9 @@ data class Resource<out T>(
     }
   }
 
+  /** Returns the data when the resource is successful, null otherwise. */
+  fun getOrNull(): T? = data
+
   fun fold(
     onLoading: () -> Unit = {},
     onError: (Exception) -> Unit = {},

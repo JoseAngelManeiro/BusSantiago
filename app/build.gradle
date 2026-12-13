@@ -160,6 +160,7 @@ dependencies {
 
     // Mockito
     testImplementation(libs.mockito)
+    testImplementation(libs.coroutines.test)
 
     // Provides a mock Android environment for the Navigator
     testImplementation(libs.roboelectric)
