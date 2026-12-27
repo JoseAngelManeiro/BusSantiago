@@ -45,6 +45,18 @@ class FavoriteDataSourceImplTest {
   }
 
   @Test
+  fun `removing a renamed stop uses its code and keeps other stops with the same name`() {
+    val oldStop = BusStopFavorite("53", "Old name")
+    val otherStop = BusStopFavorite("54", "New name")
+    favoriteDataSource.save(oldStop)
+    favoriteDataSource.save(otherStop)
+
+    favoriteDataSource.remove(oldStop.copy(name = "New name"))
+
+    assertEquals(listOf(otherStop), favoriteDataSource.getAll().getOrNull())
+  }
+
+  @Test
   fun `when a value is removed should not be returned anymore`() {
     val busStopFavorite1 = BusStopFavorite("1", "Name1")
     val busStopFavorite2 = BusStopFavorite("2", "Name2")

@@ -58,8 +58,9 @@ internal class FavoriteDataSourceImpl(
 
   override fun remove(busStopFavorite: BusStopFavorite): Result<Unit> {
     return try {
-      val whereClause = FavouriteColumns.CODE + "=? AND " + FavouriteColumns.NAME + "=?"
-      val whereArgs = arrayOf(busStopFavorite.code, busStopFavorite.name)
+      // The code identifies the stop even if its display name has changed since it was saved.
+      val whereClause = FavouriteColumns.CODE + "=?"
+      val whereArgs = arrayOf(busStopFavorite.code)
       database.delete(Tables.FAVOURITE, whereClause, whereArgs)
       Result.success(Unit)
     } catch (_: Exception) {
