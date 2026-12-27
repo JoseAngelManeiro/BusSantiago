@@ -17,7 +17,7 @@
       android:id="@+id/lineWidgetImageView"
       android:layout_width="@dimen/synoptic_size"
       android:layout_height="@dimen/synoptic_size"
-      tools:ignore="ContentDescription" />
+      android:importantForAccessibility="no" />
 
     <TextView
       android:id="@+id/lineWidgetTextView"
