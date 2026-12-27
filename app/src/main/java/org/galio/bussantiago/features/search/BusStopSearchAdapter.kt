@@ -9,14 +9,14 @@ import android.widget.Filter
 import android.widget.TextView
 import org.galio.bussantiago.R
 import org.galio.bussantiago.core.model.BusStopSearch
+import org.galio.bussantiago.core.model.Coordinates
 
 class BusStopSearchAdapter(
   context: Context,
-  busStops: List<BusStopSearch>,
-  private val searchUtils: SearchUtils
-) : ArrayAdapter<BusStopSearch>(context, 0, busStops) {
-
-  private val originalData: List<BusStopSearch> = ArrayList(busStops)
+  private val busStops: List<BusStopSearch>,
+  private val searchUtils: SearchUtils,
+  @Volatile internal var userLocation: Coordinates? = null
+) : ArrayAdapter<BusStopSearch>(context, 0) {
 
   override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
     val view = convertView ?: LayoutInflater.from(context)
@@ -34,29 +34,25 @@ class BusStopSearchAdapter(
     return view
   }
 
-  override fun getFilter(): Filter {
-    return object : Filter() {
-      override fun performFiltering(constraint: CharSequence?): FilterResults {
-        val results = FilterResults()
-        val filteredList = if (!constraint.isNullOrBlank()) {
-          searchUtils.filterBusStops(originalData, constraint.toString())
-        } else {
-          emptyList()
-        }
+  override fun getFilter(): Filter = suggestionsFilter
 
-        results.values = filteredList
-        results.count = filteredList.size
-        return results
+  // Keep typed queries and location updates on the same filter worker.
+  private val suggestionsFilter = object : Filter() {
+    override fun performFiltering(constraint: CharSequence?): FilterResults {
+      val query = constraint?.toString().orEmpty()
+      val matches = searchUtils.filterBusStops(busStops, query, userLocation)
+      return FilterResults().apply {
+        values = matches
+        count = matches.size
       }
+    }
 
-      override fun publishResults(constraint: CharSequence?, results: FilterResults?) {
-        clear()
-        val filteredList = (results?.values as? List<*>)?.filterIsInstance<BusStopSearch>()
-        if (!filteredList.isNullOrEmpty()) {
-          addAll(filteredList)
-          notifyDataSetChanged()
-        }
-      }
+    override fun publishResults(constraint: CharSequence?, results: FilterResults?) {
+      setNotifyOnChange(false)
+      clear()
+      val matches = (results?.values as? List<*>)?.filterIsInstance<BusStopSearch>()
+      if (matches != null) addAll(matches)
+      notifyDataSetChanged()
     }
   }
 }

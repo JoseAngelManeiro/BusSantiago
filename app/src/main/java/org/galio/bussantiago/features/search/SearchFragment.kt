@@ -12,11 +12,11 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -36,6 +36,7 @@ import org.galio.bussantiago.common.initActionBar
 import org.galio.bussantiago.common.moveToLatLng
 import org.galio.bussantiago.common.showKeyboard
 import org.galio.bussantiago.core.model.BusStopSearch
+import org.galio.bussantiago.core.model.Coordinates
 import org.galio.bussantiago.databinding.SearchFragmentBinding
 import org.galio.bussantiago.navigation.Navigator
 import org.koin.android.ext.android.inject
@@ -54,8 +55,16 @@ class SearchFragment : Fragment() {
 
   private var mapView: MapView? = null
   private var googleMap: GoogleMap? = null
-  private lateinit var requestPermissionLauncher: ActivityResultLauncher<String>
   private lateinit var fusedLocationClient: FusedLocationProviderClient
+  private var userLocation: Coordinates? = null
+  private val locationPermissions = arrayOf(
+    Manifest.permission.ACCESS_COARSE_LOCATION,
+    Manifest.permission.ACCESS_FINE_LOCATION
+  )
+  private val requestPermissionLauncher =
+    registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+      updateLocationAccess()
+    }
 
   private val busStopMarkers = mutableMapOf<Int, Marker>()
   private var selectedMarker: Marker? = null
@@ -76,11 +85,6 @@ class SearchFragment : Fragment() {
       }
     )
 
-    requestPermissionLauncher =
-      registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-        if (isGranted) enableMyLocation()
-      }
-
     fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
   }
 
@@ -94,7 +98,9 @@ class SearchFragment : Fragment() {
 
     mapView = view.findViewById(R.id.mapView)
     mapView?.onCreate(savedInstanceState)
-    mapView?.getMapAsync { setUpMap(it) }
+    mapView?.getMapAsync { map ->
+      if (_binding?.root === view) setUpMap(map)
+    }
 
     return view
   }
@@ -156,25 +162,28 @@ class SearchFragment : Fragment() {
         true // Return true to consume the click and prevent default InfoWindow
       }
     }
-    checkForLocationPermission()
-  }
-
-  private fun checkForLocationPermission() {
-    if (ContextCompat.checkSelfPermission(
-        requireContext(),
-        Manifest.permission.ACCESS_FINE_LOCATION
-      ) == PackageManager.PERMISSION_GRANTED
-    ) {
-      enableMyLocation()
+    if (!hasLocationPermission()) {
+      requestPermissionLauncher.launch(locationPermissions)
     } else {
-      requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+      updateLocationAccess()
     }
   }
 
+  private fun hasLocationPermission() = locationPermissions.any {
+    ContextCompat.checkSelfPermission(requireContext(), it) == PackageManager.PERMISSION_GRANTED
+  }
+
   @SuppressLint("MissingPermission")
-  private fun enableMyLocation() {
-    googleMap?.isMyLocationEnabled = true
-    binding.myLocationFAB.visibility = View.VISIBLE
+  private fun updateLocationAccess() {
+    val map = googleMap ?: return
+    if (!hasLocationPermission()) {
+      updateSearchLocation(null)
+      binding.myLocationFAB.isVisible = false
+      return
+    }
+    if (binding.myLocationFAB.isVisible) return
+    map.isMyLocationEnabled = true
+    binding.myLocationFAB.isVisible = true
     binding.myLocationFAB.setOnClickListener {
       viewModel.onMyLocationButtonClicked()
     }
@@ -183,18 +192,30 @@ class SearchFragment : Fragment() {
 
   @SuppressLint("MissingPermission")
   private fun centerInMyLocation() {
-    val locationResult = fusedLocationClient.lastLocation
-    locationResult.addOnCompleteListener(requireActivity()) { task ->
-      if (task.isSuccessful) {
-        // Set the map's camera position to the current location of the device.
-        val lastKnownLocation = task.result
-        if (lastKnownLocation != null) {
-          googleMap?.animateToLatLng(
-            latLng = LatLng(lastKnownLocation.latitude, lastKnownLocation.longitude),
-            zoom = MAP_ZOOM
-          )
-        }
+    val map = googleMap ?: return
+    if (!hasLocationPermission()) {
+      updateSearchLocation(null)
+      return
+    }
+    fusedLocationClient.lastLocation.addOnCompleteListener(requireActivity()) { task ->
+      if (googleMap !== map) return@addOnCompleteListener
+      val location = if (task.isSuccessful && hasLocationPermission()) task.result else null
+      updateSearchLocation(location?.let { Coordinates(it.latitude, it.longitude) })
+      if (location != null) {
+        map.animateToLatLng(LatLng(location.latitude, location.longitude), MAP_ZOOM)
       }
+    }
+  }
+
+  private fun updateSearchLocation(location: Coordinates?) {
+    if (userLocation == location) return
+    userLocation = location
+    // The location may arrive before the stops, or while the user is already typing.
+    val input = binding.searchAutocompleteTextView
+    val adapter = input.adapter as? BusStopSearchAdapter ?: return
+    adapter.userLocation = location
+    if (input.hasFocus() && input.enoughToFilter()) {
+      adapter.filter.filter(input.text, input)
     }
   }
 
@@ -203,7 +224,8 @@ class SearchFragment : Fragment() {
       val adapter = BusStopSearchAdapter(
         context = requireContext(),
         busStops = busStops,
-        searchUtils = searchUtils
+        searchUtils = searchUtils,
+        userLocation = userLocation
       )
       searchAutocompleteTextView.run {
         setAdapter(adapter)
@@ -311,6 +333,7 @@ class SearchFragment : Fragment() {
   override fun onResume() {
     super.onResume()
     mapView?.onResume()
+    updateLocationAccess()
   }
 
   override fun onPause() {
@@ -327,6 +350,11 @@ class SearchFragment : Fragment() {
     hideKeyboard()
     super.onDestroyView()
     mapView?.onDestroy()
+    mapView = null
+    googleMap = null
+    userLocation = null
+    busStopMarkers.clear()
+    selectedMarker = null
     _binding = null
   }
 }
