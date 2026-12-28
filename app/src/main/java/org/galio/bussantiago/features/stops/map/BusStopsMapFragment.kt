@@ -9,14 +9,17 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
+import androidx.core.view.doOnLayout
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions
+import org.galio.bussantiago.R
 import org.galio.bussantiago.common.getParcelableArgument
 import org.galio.bussantiago.common.handleException
 import org.galio.bussantiago.features.stops.BusStopsArgs
@@ -86,9 +89,11 @@ class BusStopsMapFragment : SupportMapFragment(), OnMapReadyCallback {
   }
 
   private fun setUpMap(lineMapModel: LineMapModel) {
-    val polylineOptions = PolylineOptions()
-
     val busStopMapModels = lineMapModel.busStopMapModels
+    if (busStopMapModels.isEmpty()) return
+
+    val polylineOptions = PolylineOptions()
+    val boundsBuilder = LatLngBounds.builder()
 
     busStopMapModels.forEachIndexed { index, busStopMapModel ->
       var hue = BitmapDescriptorFactory.HUE_RED
@@ -102,6 +107,7 @@ class BusStopsMapFragment : SupportMapFragment(), OnMapReadyCallback {
       )
 
       polylineOptions.add(latLng)
+      boundsBuilder.include(latLng)
 
       mGoogleMap?.addMarker(
         MarkerOptions()
@@ -115,12 +121,23 @@ class BusStopsMapFragment : SupportMapFragment(), OnMapReadyCallback {
 
     mGoogleMap?.addPolyline(polylineOptions)
 
-    busStopMapModels.firstOrNull()?.let { firstBusStopMapModel ->
-      val firstLatLng = LatLng(
-        firstBusStopMapModel.coordinates.latitude,
-        firstBusStopMapModel.coordinates.longitude
-      )
-      mGoogleMap?.moveCamera(CameraUpdateFactory.newLatLngZoom(firstLatLng, 13f))
+    fitRoute(boundsBuilder.build())
+  }
+
+  private fun fitRoute(bounds: LatLngBounds) {
+    if (bounds.southwest == bounds.northeast) {
+      mGoogleMap?.moveCamera(CameraUpdateFactory.newLatLngZoom(bounds.southwest, 13f))
+      return
+    }
+
+    view?.doOnLayout { mapView ->
+      val width = mapView.width
+      val height = mapView.height
+      if (view !== mapView || width == 0 || height == 0) return@doOnLayout
+
+      val padding = mapView.resources.getDimensionPixelSize(R.dimen.route_map_padding)
+        .coerceAtMost(minOf(width, height) / 4)
+      mGoogleMap?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, width, height, padding))
     }
   }
 
