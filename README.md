@@ -1,7 +1,11 @@
 
 # Bus Santiago
 
-Bus Santiago is an Android application that provides **real-time city bus arrival times** for Santiago de Compostela.  
+> [!WARNING]
+> **This repository is archived and no longer maintained.**  
+> Following the migration of the bus data servers from Tussa to Stela, this project no longer has access to the bus information API and the app is no longer functional. The repository is kept read-only for reference.
+
+Bus Santiago is an Android application that provided **real-time city bus arrival times** for Santiago de Compostela.  
 It is a personal side-project, published on Google Play, built with **Clean Architecture**, **modularization**, and modern Android development practices.
 
 <p>
@@ -108,13 +112,8 @@ This improves maintainability and ensures consistent dependency upgrades across 
 
 ## 🤝 Contributing
 
-Contributions are welcome!  
-Please see `CONTRIBUTING.md` for guidelines on:
-
-- Opening issues
-- Coding style
-- Module boundaries
-- PR process
+This project is archived and is no longer accepting issues or pull requests.  
+The code remains available under the GPLv3 license for reference or personal forks.
 
 &nbsp;
 
