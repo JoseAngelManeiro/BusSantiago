@@ -1,4 +1,3 @@
-
 # Bus Santiago
 
 Bus Santiago is an Android application that provides **real-time city bus arrival times** for Santiago de Compostela.  
@@ -10,11 +9,18 @@ It is a personal side-project, published on Google Play, built with **Clean Arch
 </kbd>
 </p>
 
-&nbsp;
+## 🚌 Finding a bus
+
+- Search for a stop by name or number, or choose a stop from a line's list or map.
+- Tap a map marker to preview the stop and open its arrival times. Pull down to refresh and check when the estimates were last updated.
+- Save frequent stops as favorites. Swipe a favorite to remove it and tap **Deshacer** to undo.
+- Add a home-screen widget to check arrivals for a saved stop.
+
+After a successful download, the app can use locally stored lines, route details and stops when the network is unavailable. Arrival estimates still need a connection. The last update time tells you when the app fetched the estimates.
 
 ## 📐 Architecture Overview
 
-The project is structured into **four independent modules**, each with a clear responsibility boundary.  
+The project is structured into **four modules**, each with a clear responsibility boundary.
 It follows **MVVM**, Android Architecture Components, **coroutines**, and dependency injection with **Koin**.
 
 <p>
@@ -31,7 +37,7 @@ It follows **MVVM**, Android Architecture Components, **coroutines**, and depend
 Module responsible for **domain logic** and **data access**.  
 It exposes only the models and interfaces located under `org.galio.bussantiago.core`.
 
-All implementation details (repositories, API clients, Room databases, use cases…) are kept **internal** to enforce a clean separation of concerns.
+Repositories, API clients and storage implementations stay internal. Room stores lines, line details and the stop search index. Favorites use a separate SQLite database.
 
 ---
 
@@ -51,8 +57,9 @@ This module contains the **presentation layer**.
 It follows a **Fragment ↔ ViewModel** structure and uses:
 
 - `LiveData` for lifecycle-aware state observation
-- `InteractorExecutor` to execute domain use cases inside a coroutine scope
+- `UseCaseExecutor` to execute domain use cases inside a coroutine scope
 - Android Navigation Component (single-activity setup)
+- XML layouts with View Binding alongside Jetpack Compose screens for line information and service alerts
 
 The `ViewModel` exposes UI state and handles business operations, while Fragments remain **thin observers**.
 
@@ -77,15 +84,13 @@ This improves maintainability and ensures consistent dependency upgrades across 
 
 - **Kotlin**
 - Android Architecture Components (ViewModel, LiveData, Navigation)
-- **Room** for local persistence and offline caching
+- **Room** and **SQLite** for local persistence
 - **Coroutines**
 - **Koin** for dependency injection
 - Clean modular architecture
 - Widgets API
 - Version Catalog with TOML
-- Material Components
-
-> _Note: A migration toward Jetpack Compose + newer DI options may be considered in the future._
+- Material Components and Jetpack Compose
 
 &nbsp;
 
@@ -99,17 +104,30 @@ This improves maintainability and ensures consistent dependency upgrades across 
 
 ## 🔧 Building the Project
 
-1. Clone the repository
-2. Open it in **Android Studio**
-3. Let Gradle sync (Version Catalog is applied automatically)
-4. Run the `app` module on any device with API level 26+
+Use JDK 21 and Android SDK 36. The app runs on Android 8.0 (API 26) and later.
+
+From a fresh clone, copy the Maps configuration before syncing Gradle. The template values are enough to build locally. To display map tiles, follow the [Maps setup instructions](CONTRIBUTING.md#google-maps-configuration).
+
+```bash
+cp apikey.properties.template apikey.properties
+./gradlew :app:assembleDevDebug
+```
+
+In Android Studio, select the `app` module and a debug build variant.
+
+| Variant | Source of bus data |
+| --- | --- |
+| `devDebug` | Bundled [sample responses](core/src/dev/assets/mock) for UI development |
+| `prodDebug` | The configured network API and local caches |
+
+Both variants use the same application ID. Clear app storage on a test device when switching variants if you want a fresh cache. This also removes saved favorites.
 
 &nbsp;
 
 ## 🤝 Contributing
 
 Contributions are welcome!  
-Please see `CONTRIBUTING.md` for guidelines on:
+See the [contribution guide](CONTRIBUTING.md) for the following topics.
 
 - Opening issues
 - Coding style
@@ -121,7 +139,7 @@ Please see `CONTRIBUTING.md` for guidelines on:
 ## 📄 License
 
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**.  
-See the `LICENSE` file in the root of this repository for full details.
+See the [license](LICENSE) for full details.
 
 &nbsp;
 

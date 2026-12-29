@@ -18,13 +18,13 @@ This document explains how to report issues, propose improvements, and submit pu
 
 &nbsp;
 
-## 🧭 Code of Conduct
+## Code of Conduct
 By participating in this project, you agree to follow the principles of respect, collaboration, and kindness.  
 Please keep discussions constructive.
 
 &nbsp;
 
-## 🐞 How to Report Issues
+## How to Report Issues
 
 When opening an issue, please include:
 
@@ -44,7 +44,7 @@ If you want to propose a new feature, please describe:
 
 &nbsp;
 
-## 🧱 Project Structure
+## Project Structure
 
 Bus Santiago is a modularized Android project with the following modules:
 
@@ -61,20 +61,21 @@ Shared UI utilities, extensions, and resources used by both:
 All logic and UI for the Android home-screen widget.
 
 ### **app/**
-Presentation layer containing Fragments, ViewModels, and Navigation.
+Presentation layer with Fragments, ViewModels, Navigation, View Binding and Jetpack Compose.
 
 &nbsp;
 
-## 🛠️ Development Setup
+## Development Setup
 
 ### Prerequisites
 - Android Studio (latest stable version recommended)
 - JDK 21
-- Android SDK with API 35
+- Android SDK Platform 36
+- Android 8.0 (API 26) or later for device and emulator tests
 
 ### Google Maps Configuration
 
-The app uses Google Maps to display bus stops on a map. To enable this feature locally, you need to configure your own API key:
+Gradle reads **both** Maps keys during configuration, even for tests. From a fresh clone, complete step 1 before opening Android Studio. The placeholders let you build and run tests. For map tiles, complete the remaining steps.
 
 1. **Copy the template file:**
    ```bash
@@ -93,15 +94,27 @@ The app uses Google Maps to display bus stops on a map. To enable this feature l
    apikeyRelease=YOUR_API_KEY_HERE
    ```
 
-4. **Build and run the app**
+4. **Sync Gradle and run the app.** Restrict your key to Maps SDK for Android and the appropriate Android package name and signing certificate.
 
-> **Note:** The `apikey.properties` file is gitignored and will never be committed. If you don't configure an API key, the app will still build and run, but the map screen will display an error instead of the map tiles.
+Alternatively, set both `API_KEY_DEBUG` and `API_KEY_RELEASE` in the environment. Each takes precedence over the corresponding property. Keep the ignored `apikey.properties` file and any real credentials out of commits and screenshots.
 
 For more details on API key setup, see the [official documentation](https://developers.google.com/maps/documentation/android-sdk/get-api-key).
 
 &nbsp;
 
-## 🔧 Development Guidelines
+### Build and test
+
+Use the Gradle wrapper from the repository root. Choose `devDebug` for bundled examples or `prodDebug` to work with the production API client. The two flavors share app storage on a device.
+
+```bash
+./gradlew :app:assembleDevDebug
+./gradlew :app:assembleProdDebug
+./gradlew testProdDebugUnitTest lintProdDebug
+```
+
+To exercise the UI on a connected device or running emulator, run `./gradlew connectedProdDebugAndroidTest`. These checks follow the [CircleCI configuration](.circleci/config.yml). Describe which checks you ran and any limitations in the pull request.
+
+## Development Guidelines
 
 ### ✔ Follow module boundaries
 - **core** must not depend on UI modules.
@@ -123,7 +136,7 @@ Use `val` over `var` unless absolutely required.
 
 &nbsp;
 
-## 🎨 Coding Style
+## Coding Style
 
 ### Kotlin style rules:
 - Use `Kotlin` idiomatic style.
@@ -137,14 +150,14 @@ If you use tools like **Ktlint/Detekt**, contributions should respect their form
 
 &nbsp;
 
-## 🌱 Branching Model
+## Branching Model
 
 We use a lightweight Git model:
 
-- **main** → production-ready code
-- **feature/*** → new features or improvements
-- **fix/*** → bug fixes
-- **docs/*** → documentation-only changes
+- `master` → default branch and pull request target
+- `feature/*` → new features or improvements
+- `fix/*` → bug fixes
+- `docs/*` → documentation-only changes
 
 Example:
 
@@ -154,7 +167,7 @@ Example:
 
 &nbsp;
 
-## 🔄 Pull Request Guidelines
+## Pull Request Guidelines
 
 Before opening a PR:
 
@@ -164,7 +177,7 @@ Before opening a PR:
 4. Update or add tests if relevant.
 5. Keep PRs focused: **one topic per PR**.
 
-### PR description should include:
+### What to include in the [pull request template](.github/pull_request_template.md)
 
 - A summary of what the change does
 - The module(s) affected
@@ -181,7 +194,7 @@ Feedback is expected to be constructive and technical.
 
 &nbsp;
 
-## 🧾 Commit Message Style
+## Commit Message Style
 
 Use clear commit messages following this format `<type>: <short description>`.
 
@@ -204,7 +217,7 @@ Examples:
 
 &nbsp;
 
-## 🙌 Thank You!
+## Thank You!
 
 Your contributions are greatly appreciated.  
 Bus Santiago is a personal but evolving project, and improvements from the community are always welcome.
