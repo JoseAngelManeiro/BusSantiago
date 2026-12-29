@@ -19,6 +19,7 @@ class TimesFactoryTest {
     )
     val lineRemainingTime2 = lineRemainingTime.copy(
       synoptic = "Synoptic2",
+      name = "Vite / Rocha",
       style = "Style2",
       minutesUntilNextArrival = 2
     )
@@ -37,10 +38,12 @@ class TimesFactoryTest {
     val listExpected = listOf(
       LineRemainingTimeModel(
         synopticModel = SynopticModel("Synoptic2", "Style2"),
+        lineName = "Vite / Rocha",
         minutesUntilNextArrival = 2
       ),
       LineRemainingTimeModel(
         synopticModel = SynopticModel("Synoptic3", "Style3"),
+        lineName = "",
         minutesUntilNextArrival = 9
       )
     )
