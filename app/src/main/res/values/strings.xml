@@ -16,6 +16,10 @@
   <string name="retry">Reintentar</string>
   <string name="what_want_to_do">¿Que desea hacer?</string>
   <string name="search_bus_stop">Buscar parada</string>
+  <string name="recent_stops">Recientes</string>
+  <string name="remove_recent_stop">Eliminar %1$s del historial</string>
+  <string name="clear_stop_history">Borrar historial de paradas</string>
+  <string name="search_history_error">No se pudo modificar el historial</string>
   <string name="about">Acerca de</string>
   <string name="author" tools:ignore="Typos">Autor</string>
   <string name="author_name">José Ángel Maneiro González</string>
@@ -26,8 +30,8 @@
     es oficial, por lo que no se puede ofrecer ningún tipo de garantía acerca de la información mostrada.</string>
   <string name="privacy_policy_user_data_label">Datos de usuario</string>
   <string name="privacy_policy_user_data_description">Esta aplicación no almacena ni envía ningún tipo
-  de información personal relativa al usuario. La única información que se almacena localmente en el
-  dispositivo es la lista de paradas favoritas.</string>
+  de información personal relativa al usuario. En el dispositivo se guardan las paradas favoritas y las
+  diez últimas paradas consultadas. Puedes borrar el historial desde el buscador sin perder tus favoritas.</string>
   <string name="privacy_policy_permission_label">Permiso de ubicación</string>
   <string name="privacy_policy_permission_description">El único permiso que se le requiere al
   usuario es el de ubicación, con la finalidad de que el usuario pueda visualizar en el mapa

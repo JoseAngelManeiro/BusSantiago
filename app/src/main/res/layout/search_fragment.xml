@@ -11,42 +11,59 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent" />
 
-  <FrameLayout
+  <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="@dimen/small_padding"
-    android:paddingEnd="@dimen/small_padding"
-    android:paddingTop="@dimen/extra_small_padding"
-    android:paddingBottom="@dimen/extra_small_padding"
-    android:background="@drawable/bg_all_corners"
+    android:layout_margin="@dimen/default_margin"
     android:elevation="2dp"
-    android:layout_margin="@dimen/default_margin">
+    android:orientation="vertical">
 
-    <AutoCompleteTextView
-      android:id="@+id/searchAutocompleteTextView"
+    <FrameLayout
       android:layout_width="match_parent"
-      android:layout_height="48dp"
-      android:imeOptions="actionDone"
-      android:inputType="text"
-      android:completionThreshold="1"
-      android:textSize="17dp"
-      android:paddingEnd="33dp"
-      android:maxLines="1"
-      android:ellipsize="end"
-      android:hint="@string/search_bus_stop"
-      android:backgroundTint="@android:color/transparent"
-      tools:ignore="RtlSymmetry,SpUsage" />
+      android:layout_height="wrap_content"
+      android:paddingStart="@dimen/small_padding"
+      android:paddingEnd="@dimen/small_padding"
+      android:paddingTop="@dimen/extra_small_padding"
+      android:paddingBottom="@dimen/extra_small_padding"
+      android:background="@drawable/bg_all_corners">
 
-    <ImageView
-      android:id="@+id/closeButtonImageView"
-      android:layout_width="30dp"
-      android:layout_height="30dp"
-      android:padding="3dp"
-      android:layout_gravity="center_vertical|end"
-      android:contentDescription="@string/remove_search_text"
-      android:src="@drawable/ic_close" />
+      <AutoCompleteTextView
+        android:id="@+id/searchAutocompleteTextView"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:imeOptions="actionDone"
+        android:inputType="text"
+        android:completionThreshold="1"
+        android:textSize="17dp"
+        android:paddingEnd="33dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:hint="@string/search_bus_stop"
+        android:backgroundTint="@android:color/transparent"
+        tools:ignore="RtlSymmetry,SpUsage" />
 
-  </FrameLayout>
+      <ImageView
+        android:id="@+id/closeButtonImageView"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:padding="3dp"
+        android:layout_gravity="center_vertical|end"
+        android:contentDescription="@string/remove_search_text"
+        android:src="@drawable/ic_close" />
+
+    </FrameLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+      android:id="@+id/searchSuggestionsRecyclerView"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/extra_small_padding"
+      android:background="@drawable/bg_all_corners"
+      android:paddingVertical="@dimen/small_padding"
+      android:visibility="gone"
+      app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+  </LinearLayout>
 
   <com.google.android.material.floatingactionbutton.FloatingActionButton
     android:id="@+id/myLocationFAB"

@@ -10,12 +10,14 @@ import org.galio.bussantiago.core.GetLineInformation
 import org.galio.bussantiago.core.GetLines
 import org.galio.bussantiago.core.RemoveBusStopFavorite
 import org.galio.bussantiago.core.SearchAllBusStops
+import org.galio.bussantiago.core.StopSearchHistory
 import org.galio.bussantiago.core.ValidateIfBusStopIsFavorite
 import org.galio.bussantiago.data.api.ApiClient
 import org.galio.bussantiago.data.cache.LineCache
 import org.galio.bussantiago.data.cache.LineDetailsCache
 import org.galio.bussantiago.data.local.FavoriteDataSource
 import org.galio.bussantiago.data.local.FavoriteDataSourceImpl
+import org.galio.bussantiago.data.local.RoomStopSearchHistory
 import org.galio.bussantiago.data.local.room.BusSantiagoDatabase
 import org.galio.bussantiago.data.mapper.BusStopMapper
 import org.galio.bussantiago.data.mapper.BusStopRemainingTimesMapper
@@ -91,8 +93,9 @@ val coreModule = module {
       androidContext(),
       BusSantiagoDatabase::class.java,
       DATABASE_NAME
-    ).build()
+    ).addMigrations(BusSantiagoDatabase.MIGRATION_1_2).build()
   }
+  single<StopSearchHistory> { RoomStopSearchHistory(get<BusSantiagoDatabase>().recentStopDao()) }
   single { get<BusSantiagoDatabase>().busStopDao() }
   single { get<BusSantiagoDatabase>().lineDao() }
   single { get<BusSantiagoDatabase>().lineDetailsDao() }

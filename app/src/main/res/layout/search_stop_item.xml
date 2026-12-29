@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="horizontal"
+  android:gravity="center_vertical"
+  android:background="?attr/selectableItemBackground">
+
+  <include
+    layout="@layout/busstop_item"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1" />
+
+  <ImageButton
+    android:id="@+id/removeRecentButton"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:layout_marginEnd="@dimen/small_margin"
+    android:background="?attr/selectableItemBackgroundBorderless"
+    android:contentDescription="@string/remove_recent_stop"
+    android:src="@drawable/ic_close" />
+
+</LinearLayout>

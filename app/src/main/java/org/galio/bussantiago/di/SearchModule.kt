@@ -16,7 +16,9 @@ val searchModule = module {
       executor = get(),
       searchAllBusStops = get(),
       analyticsTracker = get(),
-      busStopUiMapper = get()
+      busStopUiMapper = get(),
+      getBusStopFavorites = get(),
+      history = get()
     )
   }
 }

@@ -11,12 +11,15 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -71,7 +74,11 @@ class SearchFragment : Fragment() {
       this,
       object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
-          activity?.finish()
+          if (_binding?.searchSuggestionsRecyclerView?.isVisible == true) {
+            dismissSearch()
+          } else {
+            activity?.finish()
+          }
         }
       }
     )
@@ -105,10 +112,13 @@ class SearchFragment : Fragment() {
     initActionBar(title = getString(R.string.app_name))
 
     setUpMenu()
+    setUpSuggestions()
 
     viewModel.searchEvent.observe(viewLifecycleOwner) { event ->
       when (event) {
         SearchEvent.ClearSearchText -> clearSearchText()
+        SearchEvent.HistoryError ->
+          Toast.makeText(requireContext(), R.string.search_history_error, Toast.LENGTH_SHORT).show()
         is SearchEvent.ShowMapInfoWindow -> showMapInfoWindow(event.busStopSearch)
         SearchEvent.ShowMapMyLocation -> centerInMyLocation()
       }
@@ -147,7 +157,9 @@ class SearchFragment : Fragment() {
       disableMapButtons()
       // We set the camera first in the default location
       moveToLatLng(defaultLocation, MAP_ZOOM)
+      setOnMapClickListener { dismissSearch() }
       setOnMarkerClickListener { marker ->
+        dismissSearch()
         val busStop = marker.tag as? BusStopSearch
         if (busStop != null) {
           selectMarker(marker)
@@ -174,7 +186,7 @@ class SearchFragment : Fragment() {
   @SuppressLint("MissingPermission")
   private fun enableMyLocation() {
     googleMap?.isMyLocationEnabled = true
-    binding.myLocationFAB.visibility = View.VISIBLE
+    binding.myLocationFAB.isVisible = !binding.searchSuggestionsRecyclerView.isVisible
     binding.myLocationFAB.setOnClickListener {
       viewModel.onMyLocationButtonClicked()
     }
@@ -208,15 +220,40 @@ class SearchFragment : Fragment() {
       searchAutocompleteTextView.run {
         setAdapter(adapter)
         setOnItemClickListener { _, _, position, _ ->
-          hideKeyboard()
-          searchAutocompleteTextView.clearFocus()
-          adapter.getItem(position)?.let { viewModel.onSuggestionItemClicked(it) }
+          adapter.getItem(position)?.let(::openSuggestion)
         }
         isEnabled = true
         clearText()
         clearFocus()
       }
     }
+  }
+
+  private fun setUpSuggestions() {
+    val input = binding.searchAutocompleteTextView
+    fun update() = viewModel.onEmptySearchChanged(input.hasFocus() && input.text.isEmpty())
+
+    input.setOnFocusChangeListener { _, _ -> update() }
+    input.doAfterTextChanged { update() }
+    viewModel.suggestions.observe(viewLifecycleOwner) { rows ->
+      binding.myLocationFAB.isVisible = rows.isEmpty() && googleMap?.isMyLocationEnabled == true
+      binding.searchSuggestionsRecyclerView.run {
+        isVisible = rows.isNotEmpty()
+        adapter = if (rows.isEmpty()) null else SearchSuggestionsAdapter(
+          rows, ::openSuggestion, viewModel::removeRecent, viewModel::clearHistory
+        )
+      }
+    }
+  }
+
+  private fun openSuggestion(stop: BusStopSearch) {
+    dismissSearch()
+    viewModel.onSuggestionItemClicked(stop)
+  }
+
+  private fun dismissSearch() {
+    hideKeyboard()
+    binding.searchAutocompleteTextView.clearFocus()
   }
 
   private fun setUpCloseButtonImageView() {
@@ -259,7 +296,7 @@ class SearchFragment : Fragment() {
       TextUtils.TruncateAt.END
     )
     if (truncatedText.isNotEmpty()) {
-      searchTextView.setText(truncatedText)
+      searchTextView.setText(truncatedText, false)
     }
 
     googleMap?.animateToLatLng(
@@ -286,6 +323,7 @@ class SearchFragment : Fragment() {
       }
 
       override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+        dismissSearch()
         return when (menuItem.itemId) {
           R.id.show_favorites_action -> {
             viewModel.onFavoritesActionButtonClicked()
@@ -325,6 +363,7 @@ class SearchFragment : Fragment() {
 
   override fun onDestroyView() {
     hideKeyboard()
+    viewModel.onEmptySearchChanged(false)
     super.onDestroyView()
     mapView?.onDestroy()
     _binding = null
