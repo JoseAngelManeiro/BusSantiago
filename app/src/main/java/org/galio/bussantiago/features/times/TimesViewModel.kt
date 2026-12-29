@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import org.galio.bussantiago.common.BaseViewModel
 import org.galio.bussantiago.common.Resource
+import org.galio.bussantiago.common.StopShare
 import org.galio.bussantiago.core.AddBusStopFavorite
 import org.galio.bussantiago.core.GetBusStopRemainingTimes
 import org.galio.bussantiago.core.RemoveBusStopFavorite
@@ -35,6 +36,10 @@ class TimesViewModel(
   private val _lineRemainingTimeModels = MutableLiveData<Resource<List<LineRemainingTimeModel>>>()
   private val _isFavorite = MutableLiveData<Boolean>()
   private val _lastUpdatedTime = MutableLiveData<String>()
+  private val _stopShare = MutableLiveData<StopShare?>()
+
+  internal val stopShare: LiveData<StopShare?>
+    get() = _stopShare
 
   val lineRemainingTimeModels: LiveData<Resource<List<LineRemainingTimeModel>>>
     get() = _lineRemainingTimeModels
@@ -44,6 +49,7 @@ class TimesViewModel(
     get() = _lastUpdatedTime
 
   fun setArgs(busStopCode: String, busStopName: String) {
+    if (!::busStopCode.isInitialized || this.busStopCode != busStopCode) _stopShare.value = null
     this.busStopCode = busStopCode
     this.busStopName = busStopName
   }
@@ -59,6 +65,9 @@ class TimesViewModel(
     executor(
       useCase = { getBusStopRemainingTimes(busStopCode) },
       onSuccess = { times ->
+        if (times.code == busStopCode) {
+          _stopShare.value = StopShare.create(times.code, times.name, times.coordinates)
+        }
         val models = timesFactory.createLineRemainingTimeModels(times)
         _lastUpdatedTime.value = timeFormatter.formatTime()
         _lineRemainingTimeModels.value = Resource.success(models)

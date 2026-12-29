@@ -9,6 +9,7 @@ import org.galio.bussantiago.core.RemoveBusStopFavorite
 import org.galio.bussantiago.core.ValidateIfBusStopIsFavorite
 import org.galio.bussantiago.core.model.BusStopFavorite
 import org.galio.bussantiago.core.model.BusStopRemainingTimes
+import org.galio.bussantiago.core.model.Coordinates
 import org.galio.bussantiago.framework.analytics.AnalyticsEvents
 import org.galio.bussantiago.framework.analytics.AnalyticsParams
 import org.galio.bussantiago.framework.analytics.AnalyticsTracker
@@ -20,6 +21,8 @@ import org.galio.bussantiago.util.TestUseCaseExecutor
 import org.galio.bussantiago.util.mock
 import org.galio.bussantiago.util.thenFailure
 import org.galio.bussantiago.util.thenSuccess
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -81,6 +84,24 @@ class TimesViewModelTest {
 
     verify(timesObserver).onChanged(Resource.loading())
     verify(timesObserver).onChanged(Resource.success(lineRemainingTimeModelsStub))
+  }
+
+  @Test
+  fun `share a stop with no upcoming buses but never share another stop's location`() {
+    val stop = BusStopRemainingTimes(
+      1, busStopCode, busStopName, null, Coordinates(42.87, -8.54), emptyList()
+    )
+    whenever(getBusStopRemainingTimes(busStopCode)).thenSuccess(stop)
+    whenever(timesFactory.createLineRemainingTimeModels(stop)).thenReturn(emptyList())
+
+    assertNull(viewModel.stopShare.value)
+    viewModel.loadTimes()
+    assertNotNull(viewModel.stopShare.value)
+    viewModel.setArgs("456", "Another stop")
+    assertNull(viewModel.stopShare.value)
+    whenever(getBusStopRemainingTimes("456")).thenSuccess(stop)
+    viewModel.loadTimes()
+    assertNull(viewModel.stopShare.value)
   }
 
   @Test

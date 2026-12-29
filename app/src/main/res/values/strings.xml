@@ -11,6 +11,8 @@
   <string name="no_favorite_stop">Parada no favorita</string>
   <string name="list">Lista</string>
   <string name="map">Mapa</string>
+  <string name="share_stop">Compartir parada</string>
+  <string name="share_stop_text">%1$s (parada %2$s)\nBus Santiago\n%3$s\nGoogle Maps\n%4$s</string>
   <string name="update_data">Actualizar información</string>
   <string name="cancel">Cancelar</string>
   <string name="retry">Reintentar</string>

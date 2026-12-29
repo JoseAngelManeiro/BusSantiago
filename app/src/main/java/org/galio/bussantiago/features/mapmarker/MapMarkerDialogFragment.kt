@@ -8,7 +8,9 @@ import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.GridLayoutManager
 import org.galio.bussantiago.R
 import org.galio.bussantiago.common.BaseBottomSheetDialogFragment
+import org.galio.bussantiago.common.StopShare
 import org.galio.bussantiago.common.model.BusStopModel
+import org.galio.bussantiago.core.model.Coordinates
 import org.galio.bussantiago.databinding.MapMarkerBottomSheetContentBinding
 import org.galio.bussantiago.framework.analytics.AnalyticsEvents
 import org.galio.bussantiago.framework.analytics.AnalyticsParams
@@ -59,6 +61,12 @@ class MapMarkerDialogFragment : BaseBottomSheetDialogFragment() {
       binding.linesRecyclerView.layoutManager = GridLayoutManager(requireContext(), LINES_GRID_SPAN_COUNT)
       binding.linesRecyclerView.adapter = LinesBadgeAdapter(busStop.lines)
     }
+
+    StopShare.create(busStop.code, busStop.name, Coordinates(busStop.latitude, busStop.longitude))
+      ?.let { stop ->
+        binding.shareStopButton.visibility = View.VISIBLE
+        binding.shareStopButton.setOnClickListener { startActivity(stop.chooser(requireContext())) }
+      }
 
     binding.seeArrivalsButton.setOnClickListener {
       analyticsTracker.trackEvent(

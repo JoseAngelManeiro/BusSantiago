@@ -87,7 +87,10 @@ class TimesDialogFragment : DialogFragment() {
         setNavigationOnClickListener { dismiss() }
         inflateMenu(R.menu.times_menu)
         setOnMenuItemClickListener {
-          if (it.itemId == R.id.sync_action) {
+          if (it.itemId == R.id.share_action) {
+            viewModel.stopShare.value?.let { stop -> startActivity(stop.chooser(requireContext())) }
+            true
+          } else if (it.itemId == R.id.sync_action) {
             if (!timesAreLoading()) {
               binding.swipeRefreshLayout.isRefreshing = true
               viewModel.loadTimes()
@@ -145,6 +148,10 @@ class TimesDialogFragment : DialogFragment() {
           }
         }
       )
+    }
+
+    viewModel.stopShare.observe(viewLifecycleOwner) { stop ->
+      binding.toolbar.menu.findItem(R.id.share_action).isVisible = stop != null
     }
 
     viewModel.lastUpdatedTime.observe(viewLifecycleOwner) { time ->

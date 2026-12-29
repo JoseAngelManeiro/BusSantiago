@@ -9,7 +9,9 @@ class BusStopUiMapper {
     return BusStopUiModel(
       code = busStopSearch.code,
       name = busStopSearch.name,
-      lines = busStopSearch.lines.map { LineUiModel(it.synoptic, it.style) }
+      lines = busStopSearch.lines.map { LineUiModel(it.synoptic, it.style) },
+      latitude = busStopSearch.coordinates.latitude,
+      longitude = busStopSearch.coordinates.longitude
     )
   }
 }

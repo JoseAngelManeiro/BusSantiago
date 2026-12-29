@@ -45,6 +45,7 @@
         <!-- This allows the app to handle deep links -->
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
 
         <!-- Scheme and host that matches the deep link URI -->
         <data

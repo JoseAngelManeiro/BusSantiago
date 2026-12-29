@@ -32,6 +32,8 @@ class BusStopUiMapperTest {
         // Then
         assertEquals("123", result.code)
         assertEquals("Plaza Galicia", result.name)
+        assertEquals(42.87, result.latitude, 0.0)
+        assertEquals(-8.54, result.longitude, 0.0)
         assertEquals(2, result.lines.size)
         
         assertEquals("L1", result.lines[0].synoptic)

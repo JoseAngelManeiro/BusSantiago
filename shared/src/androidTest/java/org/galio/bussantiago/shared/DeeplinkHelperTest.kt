@@ -17,6 +17,6 @@ class DeeplinkHelperTest {
       name = "Praza Galicia"
     )
 
-    assertEquals("bussantiago://times/L1/Praza Galicia", result)
+    assertEquals("bussantiago://times/L1/Praza%20Galicia", result)
   }
 }

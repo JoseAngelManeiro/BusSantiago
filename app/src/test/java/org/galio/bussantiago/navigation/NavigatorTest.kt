@@ -59,7 +59,9 @@ class NavigatorTest {
     val mapMarkerDialog = mock<MapMarkerDialogFragment>()
     val mapMarkerDialogFactory: (BusStopUiModel) -> MapMarkerDialogFragment = { mapMarkerDialog }
     val navigator = Navigator(fragment, mapMarkerDialogFactory = mapMarkerDialogFactory)
-    val busStop = BusStopUiModel("123", "Main St", listOf(LineUiModel("1", "Any Style")))
+    val busStop = BusStopUiModel(
+      "123", "Main St", listOf(LineUiModel("1", "Any Style")), 42.87, -8.54
+    )
 
     navigator.navigate(NavScreen.MapMarker(busStop))
 
