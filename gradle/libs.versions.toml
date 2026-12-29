@@ -21,6 +21,7 @@ commons-io = "2.13.0"
 constraintlayout = "2.2.1"
 viewmodel = "2.2.0"
 play-services-maps = "19.2.0"
+android-maps-utils = "3.9.0"
 play-services-location = "21.3.0"
 coroutines = "1.8.0"
 arch-core-testing = "2.2.0"
@@ -87,6 +88,7 @@ navigation-safe-args = { module = "androidx.navigation:navigation-safe-args-grad
 
 # Play Services
 play-services-maps = { module = "com.google.android.gms:play-services-maps", version.ref = "play-services-maps" }
+android-maps-utils = { module = "com.google.maps.android:android-maps-utils", version.ref = "android-maps-utils" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
 
 # Google Services

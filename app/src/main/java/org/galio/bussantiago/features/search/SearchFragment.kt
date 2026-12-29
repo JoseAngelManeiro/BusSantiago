@@ -22,10 +22,7 @@ import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.MapView
-import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.Marker
-import com.google.android.gms.maps.model.MarkerOptions
 import org.galio.bussantiago.R
 import org.galio.bussantiago.common.animateToLatLng
 import org.galio.bussantiago.common.clearText
@@ -57,8 +54,7 @@ class SearchFragment : Fragment() {
   private lateinit var requestPermissionLauncher: ActivityResultLauncher<String>
   private lateinit var fusedLocationClient: FusedLocationProviderClient
 
-  private val busStopMarkers = mutableMapOf<Int, Marker>()
-  private var selectedMarker: Marker? = null
+  private var busStopClusters: BusStopClusters? = null
 
   // The default location is the center of the city (Santiago de Compostela)
   private val defaultLocation = LatLng(42.877295815283944, -8.544272857240758)
@@ -92,9 +88,12 @@ class SearchFragment : Fragment() {
     _binding = SearchFragmentBinding.inflate(inflater, container, false)
     val view = binding.root
 
-    mapView = view.findViewById(R.id.mapView)
-    mapView?.onCreate(savedInstanceState)
-    mapView?.getMapAsync { setUpMap(it) }
+    val currentMapView = binding.mapView
+    mapView = currentMapView
+    currentMapView.onCreate(savedInstanceState)
+    currentMapView.getMapAsync { map ->
+      if (mapView === currentMapView) setUpMap(map)
+    }
 
     return view
   }
@@ -129,7 +128,7 @@ class SearchFragment : Fragment() {
           binding.progressBar.visibility = View.GONE
           setUpAutocompleteTextView(busStops)
           setUpCloseButtonImageView()
-          addBusStopMarkers(busStops)
+          busStopClusters?.setStops(busStops)
         }
       )
     }
@@ -147,14 +146,10 @@ class SearchFragment : Fragment() {
       disableMapButtons()
       // We set the camera first in the default location
       moveToLatLng(defaultLocation, MAP_ZOOM)
-      setOnMarkerClickListener { marker ->
-        val busStop = marker.tag as? BusStopSearch
-        if (busStop != null) {
-          selectMarker(marker)
-          viewModel.onMarkerClicked(busStop)
-        }
-        true // Return true to consume the click and prevent default InfoWindow
-      }
+    }
+    busStopClusters = BusStopClusters(requireContext(), map, viewModel::onMarkerClicked).also { clusters ->
+      // Cached stops can arrive before the map is ready.
+      viewModel.busStops.value?.getOrNull()?.let(clusters::setStops)
     }
     checkForLocationPermission()
   }
@@ -226,26 +221,8 @@ class SearchFragment : Fragment() {
     }
   }
 
-  private fun addBusStopMarkers(busStops: List<BusStopSearch>) {
-    busStops.forEach { busStop ->
-      val latLng = LatLng(busStop.coordinates.latitude, busStop.coordinates.longitude)
-
-      googleMap?.addMarker(MarkerOptions().position(latLng))?.let { marker ->
-        marker.tag = busStop
-        busStopMarkers[busStop.id] = marker
-      }
-    }
-  }
-
-  private fun selectMarker(marker: Marker) {
-    selectedMarker?.setIcon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED))
-    marker.setIcon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE))
-    selectedMarker = marker
-  }
-
   private fun showMapInfoWindow(busStopSearch: BusStopSearch) {
-    // Highlight the corresponding marker immediately
-    busStopMarkers[busStopSearch.id]?.let { selectMarker(it) }
+    busStopClusters?.select(busStopSearch)
 
     // Set the text truncated in the edit text
     val searchTextView = binding.searchAutocompleteTextView
@@ -325,8 +302,12 @@ class SearchFragment : Fragment() {
 
   override fun onDestroyView() {
     hideKeyboard()
+    busStopClusters?.dispose()
+    busStopClusters = null
     super.onDestroyView()
     mapView?.onDestroy()
+    googleMap = null
+    mapView = null
     _binding = null
   }
 }
