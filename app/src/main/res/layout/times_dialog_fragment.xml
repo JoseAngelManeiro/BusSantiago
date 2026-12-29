@@ -48,10 +48,13 @@
       android:layout_width="match_parent"
       android:layout_height="match_parent">
 
+      <!-- Let the last line name scroll above the 56dp favorite button and its 16dp margin. -->
       <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/timesRecyclerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="72dp"
         android:scrollbars="vertical"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
         tools:listitem="@layout/time_item" />
