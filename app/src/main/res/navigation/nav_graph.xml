@@ -87,8 +87,7 @@
 
   <dialog
     android:id="@+id/aboutFragment"
-    android:name="org.galio.bussantiago.features.about.AboutFragment"
-    tools:layout="@layout/about_fragment" />
+    android:name="org.galio.bussantiago.features.about.AboutFragment" />
 
   <dialog
     android:id="@+id/timesDialogFragment"
