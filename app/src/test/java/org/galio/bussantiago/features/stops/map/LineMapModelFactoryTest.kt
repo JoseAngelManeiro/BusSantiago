@@ -22,13 +22,15 @@ class LineMapModelFactoryTest {
       "Route 2",
       listOf(createBusStop("502"))
     )
-    val lineDetails = createLineDetails(listOf(route1, route2))
+    val lineDetails = createLineDetails(listOf(route2, route1))
 
     val result = lineMapModelFactory.createLineMapModelFactory(
       routeName = "Route 1",
       lineDetails = lineDetails
     )
 
+    assertEquals(lineDetails.style, result?.lineStyle)
+    assertEquals(route1.direction, result?.direction)
     assertEquals(2, result?.busStopMapModels?.size)
     assertEquals("657", result?.busStopMapModels?.getOrNull(0)?.code)
     assertEquals("210", result?.busStopMapModels?.getOrNull(1)?.code)
@@ -68,7 +70,7 @@ class LineMapModelFactoryTest {
   private fun createRoute(name: String, busStops: List<BusStop>): Route {
     return Route(
       name = name,
-      direction = "Any direction",
+      direction = "Direction of $name",
       busStops = busStops
     )
   }

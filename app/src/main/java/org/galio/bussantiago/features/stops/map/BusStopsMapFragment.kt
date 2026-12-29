@@ -8,15 +8,13 @@ import android.view.View
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.toColorInt
+import androidx.core.graphics.drawable.toBitmap
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
-import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.MarkerOptions
-import com.google.android.gms.maps.model.PolylineOptions
+import org.galio.bussantiago.R
 import org.galio.bussantiago.common.getParcelableArgument
 import org.galio.bussantiago.common.handleException
 import org.galio.bussantiago.features.stops.BusStopsArgs
@@ -86,41 +84,14 @@ class BusStopsMapFragment : SupportMapFragment(), OnMapReadyCallback {
   }
 
   private fun setUpMap(lineMapModel: LineMapModel) {
-    val polylineOptions = PolylineOptions()
+    val map = mGoogleMap ?: return
+    val arrow = requireNotNull(
+      ContextCompat.getDrawable(requireContext(), R.drawable.ic_route_direction)
+    )
+    map.drawRoute(lineMapModel, BitmapDescriptorFactory.fromBitmap(arrow.toBitmap()))
 
-    val busStopMapModels = lineMapModel.busStopMapModels
-
-    busStopMapModels.forEachIndexed { index, busStopMapModel ->
-      var hue = BitmapDescriptorFactory.HUE_RED
-      if (index == 0 || index == busStopMapModels.lastIndex) {
-        hue = BitmapDescriptorFactory.HUE_BLUE
-      }
-
-      val latLng = LatLng(
-        busStopMapModel.coordinates.latitude,
-        busStopMapModel.coordinates.longitude
-      )
-
-      polylineOptions.add(latLng)
-
-      mGoogleMap?.addMarker(
-        MarkerOptions()
-          .position(latLng)
-          .title(busStopMapModel.code)
-          .snippet(busStopMapModel.name)
-      )?.setIcon(BitmapDescriptorFactory.defaultMarker(hue))
-    }
-
-    polylineOptions.color(lineMapModel.lineStyle.toColorInt())
-
-    mGoogleMap?.addPolyline(polylineOptions)
-
-    busStopMapModels.firstOrNull()?.let { firstBusStopMapModel ->
-      val firstLatLng = LatLng(
-        firstBusStopMapModel.coordinates.latitude,
-        firstBusStopMapModel.coordinates.longitude
-      )
-      mGoogleMap?.moveCamera(CameraUpdateFactory.newLatLngZoom(firstLatLng, 13f))
+    lineMapModel.busStopMapModels.firstOrNull()?.let { origin ->
+      map.moveCamera(CameraUpdateFactory.newLatLngZoom(origin.position, 13f))
     }
   }
 

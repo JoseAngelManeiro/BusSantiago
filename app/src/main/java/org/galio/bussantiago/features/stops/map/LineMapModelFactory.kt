@@ -11,6 +11,7 @@ class LineMapModelFactory {
     return lineDetails.routes.find { it.name == routeName }?.let { route ->
       LineMapModel(
         lineStyle = lineDetails.style,
+        direction = route.direction,
         busStopMapModels = route.busStops.map {
           BusStopMapModel(
             code = it.code,
